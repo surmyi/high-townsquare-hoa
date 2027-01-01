@@ -304,16 +304,17 @@ const inputDefaults={...DATA.defaults,pinned:true,goalYear:analystYear,noClubhou
 // Timing scenarios only. Columns are component IDs, Freeze bill, Reset to 400, and
 // (where different) freeze excluding the clubhouse. Each value is years
 // from the study origin, or [years to first work, repeat interval].
-// Inspection 101 stays locked. Reset to 400 reallocates $300/year in
-// average cycle costs from recoating to roof, trim and balcony rail work.
+// Inspection 101 stays locked. Compared with the prior six-year coating
+// scenario, Reset to 400 shifts $500/year on average to more frequent
+// major roof work ($200) and trim repairs and rail painting ($300).
 const timingScenarios=[
  ['1135 1135B',15,[29,24]],
  ['1119',60,[75,45],55],
  ['1303',38,[50,35]],
- ['104',5,6],
- ['1335',5,7],
+ ['104',5,9],
+ ['1335',5,5],
  ['1116 1113',10,12,8],
- ['1117 119',10,9,8],
+ ['1117 119',10,[7,6],8],
  ['105 118 508 510',35,40],
  ['608 1110',20,28],
  ['803',18,20],
@@ -552,7 +553,13 @@ function showChoices(){
  const name=Object.keys(previews).find(key=>same(p,previews[key]));
  const info=$('preset-info');
  if(!name){info.textContent='';return}
- const timing=name==='slow'?'Recoating every 6 years instead of 5 shifts an average of $300 a year to roof, trim and railing work. ':'';
+ let timing='';
+ if(name==='slow'){
+  const index=DATA.cap.findIndex(item=>item.id==='104');
+  const coat=p.cap[index],advised=DATA.defaults.cap[index].years;
+  const savings=coat.amount*(1/advised-1/coat.years);
+  timing='The next coating is budgeted for '+coat.first+'. A '+coat.years+'-year cycle saves an average of '+money(savings)+'/year compared with the recommended '+advised+' years, funding more roof, trim and railing work. '
+ }
  info.textContent=timing+'Assumes wall painting in '+firstWork(p,'1135')+', roof replacement in '+firstWork(p,'1303')+' and new siding in '+firstWork(p,'1119')+'. In '+CHART_END+', dues are '+money(active.at(-1).fee,2)+'/month and reserves are '+pct(active.at(-1).pct)+' funded.'
 }
 function value(id,q){
