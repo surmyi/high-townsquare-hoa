@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>High Town Square · HOA bills and reserves</title>
+<style>*{box-sizing:border-box}
+:root{font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202833;font-variant-numeric:tabular-nums;--ink:#225ea0;--rule:#e4e7ea;--edge:#d1d7de;--space:clamp(22px,2.8vw,48px);--fixed:0px}
+body,figure{margin:0}
+main{max-width:1550px;margin:auto;padding:clamp(22px,3.2vh,44px) var(--space) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(450px,1fr);align-items:start;gap:var(--space)}
+figure{position:sticky;top:clamp(22px,3.2vh,44px);min-width:0;padding:6px 0 10px;background:white;z-index:4}
+figcaption,#actions{display:flex;align-items:center;gap:20px}
+figcaption{font-size:13px;line-height:20px;font-weight:510;color:#535e6c}
+#live{color:var(--ink)}
+#live:before,#ref:before{content:"";display:inline-block;vertical-align:middle;width:24px;margin-right:7px;border-top:2.5px solid var(--ink)}
+#ref:before{border-top:2px dashed #697481}
+.chart-title,caption{font-size:15px;font-weight:600;letter-spacing:-.2px;color:#202833}
+.chart-title{display:flex;gap:5px;align-items:baseline;justify-content:space-between;margin:20px 0 7px}
+h2{font:inherit;letter-spacing:inherit;margin:0}
+#readout,#avg,caption span{font-size:12.5px;line-height:1.4;font-weight:480;letter-spacing:0;color:#535e6c;white-space:nowrap}
+#avg{color:var(--ink);font-weight:600}
+#avg span{color:#535e6c;font-weight:450}
+caption{text-align:left;padding:5px 0 12px;border-bottom:1px solid #c8cfd7}
+caption span{float:right;margin-top:2px}
+#op-total{font-weight:530}
+.plot{height:clamp(148px,min(calc(50svh - 120px),25vw),388px);position:relative;cursor:crosshair}
+.plot svg,.lines,.point{position:absolute;pointer-events:none;width:100%;height:100%;inset:0;display:block;overflow:visible}
+.tip{position:absolute;z-index:5;display:grid;grid-template-columns:auto auto;gap:4px 16px;padding:10px 12px;pointer-events:none;border-radius:4px;font-size:12px;line-height:1.35;border:1px solid var(--edge);background:white;color:#424d5a}
+.tip strong{grid-column:1/-1}
+.tip b{text-align:right;font-weight:550}
+#bill-tip span:first-of-type,#bill-tip span:first-of-type+b,#bill-tip span:first-of-type+b+b{font-weight:700;padding-bottom:3px;border-bottom:1px solid var(--rule)}
+[hidden]{display:none!important}
+#actions{gap:9px;margin-top:24px}
+button,input{appearance:none;font:inherit;color:inherit;background:white;border:1px solid var(--edge);border-radius:4px;font-variant-numeric:tabular-nums}
+button{padding:6px 16px;font-size:13px;cursor:pointer;font-weight:510}
+button:hover:not(:disabled){background:#f4f6f8;border-color:#9fa8b4}
+button:disabled{cursor:default;color:#959ca6;border-color:var(--rule)}
+#save{color:white;background:#232d39;border-color:#232d39}
+#save:hover{background:#364352;border-color:#364352}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#notice{font-size:12.5px;color:#963c2d;margin-top:10px}
+#sheet{border-left:1px solid var(--rule);padding-left:var(--space);min-width:0}
+table{table-layout:fixed;border-collapse:separate;border-spacing:0;width:100%;text-align:right;font-size:13.5px;line-height:1.3}
+table+table{margin-top:20px}
+th,td{font-weight:420;border-bottom:1px solid var(--rule);padding:4px}
+th:first-child{padding:5px 7px 5px 0;text-align:left;overflow-wrap:anywhere}
+tr>:last-child{padding-right:0}
+thead th,thead th:first-child{position:sticky;top:var(--fixed);background:white;color:#535e6c;border-bottom:1px solid #c8cfd7;font-size:12px;padding-block:9px;font-weight:555;z-index:2}
+tbody tr:hover,tbody tr:focus-within{background:#f8f9fb}
+tr.break th,tr.break td{border-top:6px solid white}
+.base-value,.annual{width:26%}
+#base-year{display:inline-block;margin-left:5px;font-size:12px;color:#626e7a;white-space:nowrap}
+.operations+.ops{margin-top:5px}
+.operations label small{font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;column-gap:4px}
+.operations small span{display:inline-block}
+.base .increases{padding:7px 0;text-align:left}
+.increases div{display:flex;align-items:center;white-space:nowrap;--space-between:6px}
+.increases input{flex:0 1 70px;text-align:center;padding-inline:2px;margin:0 2px 0 var(--space-between)}
+.increases label[for=n-late]{margin-left:var(--space-between)}
+.growth{width:14.5%}
+.price{width:21%}
+.first,.years{width:14%}
+label{cursor:text;display:block}
+input{display:block;min-width:0;width:100%;text-align:right;font-size:14px;line-height:normal;padding:0 9px;height:30px;border-color:#d7dce2;border-radius:3px;scroll-margin:calc(48px + var(--fixed)) 0 40px;font-weight:465}
+input:hover{border-color:#99a4b1}
+input.changed{color:var(--ink);font-weight:580}
+input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+input::placeholder{color:#677282;font-size:13px}
+input[aria-invalid=true]:not(.partial){border-color:#9e473b;box-shadow:0 0 0 1px #9e473b}
+.base .goal{padding:7px 0;text-align:left}
+.deadline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.goal label{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:550;cursor:pointer}
+#n-goalYear{width:70px;text-align:center;padding-inline:2px}
+#goal-result{white-space:nowrap;font-size:12px;color:#586676}
+input[type=checkbox]{appearance:auto;accent-color:var(--ink);margin:0;width:16px;height:16px;padding:0;cursor:pointer}
+input[type=checkbox]:focus{box-shadow:none}
+input[type=checkbox]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.jobs tr:has(input[data-key$="-amount"]:disabled) label{cursor:default;text-decoration:line-through;color:#707985}
+.jobs input:disabled{background:#edf0f3;color:#586574;-webkit-text-fill-color:currentColor;opacity:1;cursor:not-allowed}
+.rule-note{display:inline-block;font-size:11px;color:#546273;text-underline-offset:2px;margin-top:2px}
+.rule-note:hover,.rule-note:focus-visible{color:var(--ink)}
+.choices{margin-top:26px}
+.global{display:inline-flex;gap:7px;align-items:center;font-size:14px;font-weight:550;cursor:pointer}
+.choices p,.presets small{font-size:12px;line-height:1.45;color:#586676;margin:6px 0 0}
+#club-info{margin:3px 0 20px}
+.presets .amount{width:24%}
+.presets thead th,.presets thead th:first-child{position:static;vertical-align:bottom}
+.presets tbody tr:hover,.presets tbody tr:focus-within{background:white}
+.presets tbody th:first-child,.presets td{padding-block:10px}
+.presets button{padding:7px 12px;max-width:100%;font-size:14px;font-weight:550;text-align:left}
+.presets button:hover,.presets button:focus-visible{border-color:var(--ink);color:var(--ink);background:#f7faff}
+.presets small{display:block;margin-top:4px}
+#preset-info:not(:empty){border-left:2px solid var(--ink);padding-left:10px;margin-top:12px;color:#324256;font-size:13px}
+#basis-info:not(:empty){color:#324256;font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:565px){
+ .presets button{font-size:13px;padding:6px 8px;height:auto}
+ .presets .amount{width:25%}
+ .presets thead th{overflow-wrap:anywhere;font-size:11.5px}
+ .presets td{font-size:12px}
+ .presets caption span{font-size:11px}
+}
+#goal-hint{display:block;color:#586676;font-size:12px;line-height:1.35;margin-top:2px}
+#goal-hint[title]:not([title=""]){cursor:help}
+#goal-hint.warning{color:#963c2d}
+.goal:has(#pin:not(:checked)) #n-goalYear:not(:focus){font-weight:450;color:#677282}
+@media(max-width:374px){
+ .deadline{gap:5px}
+ .goal label{font-size:13px;gap:5px}
+ #n-goalYear{width:51px}
+}
+@media(max-width:1060px){
+ :root{--space:20px}
+ figcaption{gap:13px;font-size:12px}
+ #readout,#avg,caption span{font-size:11.5px}
+ .chart-title,caption{font-size:14px}
+ #live:before,#ref:before{width:18px;margin-right:5px}
+ th,td{padding-inline:3px}
+ input{padding-inline:6px}
+ table{font-size:13px}
+}
+@media(max-width:955px){
+ #avg span{display:none}
+}
+@media(max-width:860px){
+ :root{--h:clamp(90px,16svh,197px);--fixed:calc(2 * var(--h) + 140px)}
+ main{display:block;max-width:685px;padding-top:0}
+ figure{top:0;padding:9px 0;background:white;border-bottom:1px solid var(--edge);margin:0 0 6px}
+ .plot{height:var(--h)}
+ .chart-title{margin:8px 0 2px;line-height:20px}
+ #actions{margin-top:9px}
+ caption{padding:8px 0}
+ #actions{gap:7px}
+ button{padding:5px 15px;height:32px}
+ #sheet{border-left:0;padding-left:0}
+ input{font-size:16px;height:33px}
+ .tip{font-size:11px;line-height:1.2;padding:4px 7px;gap:1px 13px}
+ #notice{position:absolute;top:100%;right:0;max-width:100%;font-size:12px;background:white;padding:5px 9px;border:1px solid var(--rule)}
+}
+@media(max-width:565px){
+  :root{--space:14px;--h:clamp(88px,14svh,160px)}
+ .chart-title,caption{font-size:13.5px}
+ .base th{font-size:13px}
+ .tip{font-size:10.5px;gap:1px 10px}
+ th,td{padding:3px 2px}
+ thead th,thead th:first-child{font-size:11.3px;padding-block:7px}
+ .base-value{width:32%}
+ #base-year{display:block;margin:2px 0 0;font-size:11.4px}
+ .increases div{--space-between:4px;font-size:clamp(11px,3.1vw,13px);letter-spacing:-.15px}
+ .increases input{margin-right:1px}
+ .increases #n-through{min-width:46px}
+ .price{width:23%}
+ .first{width:15.5%}
+ .years{width:12%}
+ .growth{width:13%}
+ .ops .growth{width:16%}
+ .annual{width:29%}
+ input{padding:0 4px;letter-spacing:-.3px}
+ .jobs{font-size:12px}
+ .jobs th:first-child{padding-right:2px}
+ table+table{margin-top:12px}
+ #actions{gap:6px}
+ button{padding-inline:12px}
+}
+@media(max-width:374px){
+ :root{--space:10px}
+ .base-value{width:35%}
+ .increases div{--space-between:3px;font-size:clamp(10.5px,3.1vw,11.5px);letter-spacing:-.3px}
+ .increases input{padding:0 1px;font-size:14px}
+ .increases #n-through{min-width:37px}
+ figcaption{gap:9px;font-size:11px}
+ #readout,#avg,caption span{font-size:10.5px}
+ .chart-title,caption{font-size:12px}
+ #live:before,#ref:before{width:15px;margin-right:4px}
+ .first{width:17%}
+ .price{width:24%}
+ .years{width:11.5%}
+ .jobs{font-size:11.5px}
+ #sheet td{padding-inline:1px}
+ input{padding:0 2px;letter-spacing:-.55px}
+}
+@media(max-height:505px) and (max-width:860px){
+ :root{--fixed:0px;--h:160px}
+ figure{position:static}
+ #notice{position:static;max-width:none}
+}
+@media(max-height:610px) and (min-width:861px){
+ figure{top:12px}
+ .plot{height:clamp(135px,calc(50vh - 92px),230px)}
+ .chart-title{margin:10px 0 2px}
+ #actions{margin-top:12px}
+}
+@media(max-width:860px) and (min-height:506px) and (max-height:695px){:root{--h:100px}}
+@media print{
+ figure,thead th,thead th:first-child{position:static}
+ main{display:block;padding:0}
+ #actions{display:none}
+ #sheet{border:0;padding:0}
+ input{border:0;height:18px;font-size:11px}
+ tr{break-inside:avoid}
+}
+label small{display:block;font-size:11.8px;letter-spacing:0;font-weight:420;line-height:1.35;color:#626e7a;margin-top:2px}
+@media(max-width:860px){label small{font-size:11.4px}}
+@media(max-width:430px){.tip{font-size:10.5px;max-width:95%;gap:0 7px}}
+
+
+.tip.pair{grid-template-columns:auto auto auto;white-space:nowrap;max-width:100%}
+.tip.pair strong{grid-column:1}
+.tip.pair b:nth-child(3n+2){color:var(--ink)}
+.tip.pair b:nth-child(3n){color:#646d78}
+@media(max-width:860px) and (max-height:765px){.tip.pair{font-size:10px;gap:0 7px;padding:3px 6px;line-height:1.15}}
+</style>
+</head>
+<body>
+<main>
+ <figure>
+  <figcaption><span id="live">Your inputs</span><span id="ref">Analyst (modeled)</span></figcaption>
+  <div class="chart-title"><h2>Reserve funding</h2><span id="readout"></span></div>
+  <div id="plot" class="plot" tabindex="0" role="img">
+   <div class="lines" id="lines"></div><div class="point" id="point"></div><div class="tip" id="tip" hidden></div>
+  </div>
+  <div class="chart-title"><h2>Monthly HOA bill per home</h2><span id="avg"></span></div>
+  <div id="bill-plot" class="plot" tabindex="0" role="img">
+   <div class="lines" id="bill-lines"></div><div class="point" id="bill-point"></div><div class="tip" id="bill-tip" hidden></div>
+  </div>
+  <div id="actions">
+   <button type="button" id="save" title="Download an editable HTML copy of these inputs">Save</button>
+   <button type="button" id="reset" title="Restore the modeled analyst scenario, including the approved base and zero interest">Reset</button>
+   <button type="button" id="undo" disabled>Undo</button>
+  </div>
+  <div id="notice" role="status" hidden></div>
+ </figure>
+ <div id="sheet"></div>
+</main>
+<script type="application/json" id="saved">null</script>
+<script>
+'use strict';
+const DATA={"actual":{"year":2026,"opening":99659.88,"annualDues":65293.8,"operating":33105.8,"wear":268789.9111111111,"reservesAtOct":89277.81,"depositsToOct":10729.32},"netCash":14089.24,"cap":[{"id":"1135","name":"Wall repainting","origin":2019,"group":0},{"id":"1135B","name":"Doors and seals (if separate)","origin":2019,"group":0},{"id":"1116","name":"Wood trim painting","origin":2025,"group":0},{"id":"1117","name":"Wood trim repairs","origin":2025,"group":0},{"id":"1113","name":"Exterior metal paint","origin":2025,"group":0},{"id":"1119","name":"Siding replacement","origin":2019,"group":0},{"id":"1303","name":"Roof replacement","origin":2019,"group":0},{"id":"1335","name":"Major roof maintenance","origin":2025,"group":0},{"id":"101","name":"Balcony inspection","origin":2024,"group":1},{"id":"104","name":"Balcony coating","origin":2025,"group":1},{"id":"105","name":"Balcony resurfacing","origin":2019,"group":1},{"id":"118","name":"Balcony rail replacement","origin":2019,"group":1},{"id":"119","name":"Balcony rail paint","origin":2025,"group":1},{"id":"508","name":"Railing repairs","origin":2019,"group":1},{"id":"510","name":"Metal rail replacement","origin":2019,"group":1},{"id":"608","name":"Clubhouse floor","origin":2019,"group":2},{"id":"1110","name":"Clubhouse paint","origin":2019,"group":2},{"id":"803","name":"Water heater","origin":2019,"group":2},{"id":"909","name":"Clubhouse restroom","origin":2020,"group":2},{"id":"919","name":"Clubhouse remodel","origin":2020,"group":2},{"id":"1630","name":"Game tables","origin":2023,"group":2},{"id":"340","name":"Clubhouse lighting","origin":2019,"group":2},{"id":"1137","name":"Clubhouse windows","origin":2019,"group":2},{"id":"337","name":"EV charger replacement","origin":2019,"group":3},{"id":"403","name":"Mailboxes","origin":2019,"group":3},{"id":"324","name":"Wall lights","origin":2019,"group":3},{"id":"332","name":"Address lights","origin":2019,"group":3},{"id":"320","name":"Light poles","origin":2019,"group":3},{"id":"322","name":"Bollard lights","origin":2019,"group":3},{"id":"103","name":"Concrete repairs","origin":2019,"group":4},{"id":"202","name":"Asphalt replacement","origin":2019,"group":4},{"id":"203","name":"Asphalt sealing","origin":2024,"group":4},{"id":"209","name":"Replace pavers","origin":2019,"group":4},{"id":"214","name":"Stripe asphalt","origin":2024,"group":4},{"id":"505","name":"Wood fence","origin":2019,"group":4},{"id":"506","name":"Vinyl fence","origin":2019,"group":4},{"id":"213","name":"Bioswale repairs","origin":2019,"group":5},{"id":"1001","name":"Backflow units","origin":2019,"group":5},{"id":"1003","name":"Irrigation controller","origin":2019,"group":5},{"id":"1006","name":"Irrigation","origin":2019,"group":5},{"id":"1008","name":"Tree work","origin":2025,"group":5},{"id":"1009","name":"Decorative planting","origin":2025,"group":5}],"op":[{"id":"7010","name":"Management"},{"id":"7040","name":"Insurance"},{"id":"6010","name":"Grounds contract"},{"id":"5016","name":"Water"},{"id":"6201","name":"Minor repairs"},{"id":"7060","name":"Election services"},{"id":"6015","name":"Irrigation repairs"},{"id":"5010","name":"Electricity"},{"id":"7015","name":"Office and postage"},{"id":"7030","name":"Tax and audit"},{"id":"6410","name":"Pest control"},{"id":"7045","name":"Legal"},{"id":"6710","name":"Stormwater"},{"id":"6900","name":"Contingency"},{"id":"6020","name":"Extra planting"},{"id":"7034","name":"State tax"},{"id":"NEW","name":"Exterior checks"}],"defaults":{"base":32188.0,"through":2030,"early":20,"late":3.5,"rate":0,"unspent":7.51,"share":50,"op":[{"amount":8604.75,"rate":0},{"amount":8900,"rate":0},{"amount":6083.04,"rate":0},{"amount":3000,"rate":0},{"amount":1500,"rate":0},{"amount":848,"rate":0},{"amount":700,"rate":0},{"amount":600,"rate":0},{"amount":550,"rate":0},{"amount":500,"rate":0},{"amount":500,"rate":0},{"amount":450,"rate":0},{"amount":350,"rate":0},{"amount":345.01,"rate":0},{"amount":150,"rate":0},{"amount":25,"rate":0},{"amount":0,"rate":0}],"cap":[{"amount":84000,"first":2029,"years":10,"rate":0},{"amount":0,"first":2029,"years":10,"rate":0},{"amount":11000,"first":2030,"years":5,"rate":0},{"amount":2500,"first":2030,"years":5,"rate":0},{"amount":1800,"first":2030,"years":5,"rate":0},{"amount":700000,"first":2064,"years":45,"rate":0},{"amount":120000,"first":2054,"years":35,"rate":0},{"amount":3500,"first":2028,"years":3,"rate":0},{"amount":16000,"first":2033,"years":9,"rate":0},{"amount":9000,"first":2030,"years":5,"rate":0},{"amount":18000,"first":2049,"years":30,"rate":0},{"amount":20000,"first":2049,"years":30,"rate":0},{"amount":2900,"first":2030,"years":5,"rate":0},{"amount":4700,"first":2049,"years":30,"rate":0},{"amount":4320,"first":2049,"years":30,"rate":0},{"amount":8300,"first":2031,"years":12,"rate":0},{"amount":2300,"first":2031,"years":12,"rate":0},{"amount":1000,"first":2034,"years":15,"rate":0},{"amount":2500,"first":2040,"years":20,"rate":0},{"amount":6200,"first":2040,"years":20,"rate":0},{"amount":1800,"first":2033,"years":10,"rate":0},{"amount":2000,"first":2049,"years":30,"rate":0},{"amount":7200,"first":2064,"years":45,"rate":0},{"amount":1100,"first":2039,"years":20,"rate":0},{"amount":3100,"first":2039,"years":20,"rate":0},{"amount":30740,"first":2049,"years":30,"rate":0},{"amount":1450,"first":2044,"years":25,"rate":0},{"amount":12000,"first":2059,"years":40,"rate":0},{"amount":2700,"first":2049,"years":30,"rate":0},{"amount":3700,"first":2029,"years":10,"rate":0},{"amount":27500,"first":2054,"years":35,"rate":0},{"amount":3100,"first":2029,"years":5,"rate":0},{"amount":50500,"first":2054,"years":35,"rate":0},{"amount":1100,"first":2029,"years":5,"rate":0},{"amount":585,"first":2044,"years":25,"rate":0},{"amount":28350,"first":2054,"years":35,"rate":0},{"amount":6200,"first":2034,"years":15,"rate":0},{"amount":4800,"first":2049,"years":30,"rate":0},{"amount":1500,"first":2031,"years":12,"rate":0},{"amount":3700,"first":2049,"years":30,"rate":0},{"amount":1100,"first":2028,"years":3,"rate":0},{"amount":4900,"first":2030,"years":5,"rate":0}]},"years":[2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060],"studyEnd":2054,"deadline":2040};
+const START=DATA.actual.year,FIRST=DATA.years[0],END=DATA.years.at(-1),MONTHS=10*12;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const bound=(n,l,h)=>Math.min(h,Math.max(l,n));
+const cents=n=>Math.round((n+Number.EPSILON)*100)/100;
+const cost=(a,n)=>a.amount*(1+a.rate/100)**n;
+// Work in cents and basis points when dividing an operating surplus in two.
+const portion=(amount,pct)=>Math.sign(pct)*Math.round(Math.round(amount*100)*Math.round(Math.abs(pct)*100)/10000)/100;
+function operatingPlan(p,n,available){
+ const o=cents(p.op.reduce((s,a)=>s+cost(a,n),0));
+ const surplus=portion(o,p.unspent),spent=cents(o-surplus);
+ const transfer=Math.min(portion(Math.max(0,surplus),p.share),Math.max(0,cents(available+surplus)));
+ const kept=cents(surplus-transfer),cash=cents(available+kept);
+ return {o,spent,surplus,transfer,kept,cash}
+}
+const y0=DATA.actual;
+const approved=Object.freeze({y:START,fee:y0.annualDues/MONTHS,c:y0.annualDues-y0.operating,o:y0.operating,
+ b:y0.opening,f:y0.wear,pct:100*y0.opening/y0.wear,growth:null,sweep:0,target:y0.annualDues-y0.operating});
+const opening=cents(y0.reservesAtOct+approved.c-y0.depositsToOct);
+const fundingRate=(plan,y)=>y<=plan.through?plan.early:plan.late;
+const isClubhouse=i=>DATA.cap[i].group===2;
+// Study component 101 uses the May 2025 report and a nine-year interval.
+// FY 2033 contains May 2034. Prices are estimates, not part of the lock.
+const isInspection=i=>DATA.cap[i].id==='101';
+const inspectionIndex=DATA.cap.findIndex((_,i)=>isInspection(i));
+const {first:inspectionFY,years:inspectionInterval}=DATA.defaults.cap[inspectionIndex];
+const inspectionTiming=Object.freeze({first:inspectionFY,years:inspectionInterval});
+function compute(p){
+ const rows=[approved],rr=(1+p.rate/1200)**12-1;
+ // October balances already include the $5,000 transfer. Never reallocate that
+ // cash or apply an annual surplus split to the entire opening balance.
+ let before=opening,available=DATA.netCash,sweep=0;
+ // Start both projections from the approved 2026 contribution. An edited
+ // base changes future contributions only, never the adopted 2026 row.
+ let target=p.base;
+ for(const [n,y] of DATA.years.entries()){
+  target=portion(target,100+fundingRate(p,y));
+  const ops=operatingPlan(p,n,available),c=target;
+  const fee=cents(ops.o+c)/MONTHS,prev=rows.at(-1).fee,growth=prev>0?100*(fee/prev-1):null;
+  // Surplus is an extra July deposit. Dues still collect the full annual target.
+  // The transfer is already in July cash and is never added again at year-end.
+  const b=before+sweep;
+  let f=0,d=0;
+  for(const [i,job] of p.cap.entries()){
+   if(!job.amount||(p.noClubhouse&&isClubhouse(i)))continue;
+   const {origin}=DATA.cap[i],price=cost(job,n);
+   const {first,years}=isInspection(i)?inspectionTiming:job;
+   const used=y<=first?(y-origin)/(first-origin):((y-first-1)%years+1)/years;
+   f+=price*used;
+   if(y>=first&&(y-first)%years===0)d+=price
+  }
+  const pct=f>0?100*b/f:null;
+  const interest=Math.max(0,b+(c-d)/2)*rr;
+  before=b+c-d+interest;
+  rows.push({y,fee,target,c,...ops,growth,sweep,b,d,f,pct,interest});
+  // Only the part of this fiscal year's surplus set aside for transfer
+  // goes to reserves at next July's opening, after costs have been paid.
+  available=ops.cash;sweep=ops.transfer
+ }
+ return rows
+}
+const analyst=Object.freeze(compute(DATA.defaults).map(t=>Object.freeze(t)));
+const crossing=rows=>rows.find(t=>t.pct!==null&&t.pct>=70-1e-9)?.y??null;
+const analystYear=crossing(analyst);
+const inputDefaults={...DATA.defaults,pinned:true,goalYear:analystYear,noClubhouse:false};
+
+// Timing scenarios only. Columns are component IDs, freeze, slow, and
+// (where different) freeze excluding the clubhouse. Each value is years
+// from the study origin, or [years to first work, repeat interval].
+// Keep the inspection and the report's five-year coating cycle unchanged.
+const timingScenarios=[
+ ['1135 1135B',15,[29,24]],
+ ['1119',60,[75,45],55],
+ ['1303',38,[50,35]],
+ ['1335',6,10],
+ ['1116 1117 1113 119',10,12,8],
+ ['105 118 508 510',35,40],
+ ['608 1110',20,28],
+ ['803',18,20],
+ ['909 919 1630',25,28],
+ ['340',35,40],
+ ['1137',50,65],
+ ['337',22,30],
+ ['403',25,35],
+ ['324 332 322',35,45,34],
+ ['320',40,45],
+ ['103',12,17],
+ ['202',40,50],
+ ['203 214',8,12],
+ ['209 506',42,55],
+ ['505',30,35],
+ ['213 1003',16,20],
+ ['1001 1006',32,40],
+ ['1008',4,5],
+ ['1009',8,16]
+];
+// Only the schedule and contributions differ from the default inputs.
+// Later edits use the same pin solver as any other plan.
+function billPreset(name,noClubhouse=false){
+ const slow=name==='slow',goalYear=DATA.deadline;
+ const plan=clone({...inputDefaults,goalYear,noClubhouse,through:slow?2031:goalYear-1,late:slow?0.5:0,early:0});
+ for(const [codes,freeze,increase,without=freeze] of timingScenarios){
+  const timing=slow?increase:noClubhouse?without:freeze;
+  const [age,years]=Array.isArray(timing)?timing:[timing,timing];
+  for(const id of codes.split(' ')){
+   const i=DATA.cap.findIndex(item=>item.id===id);
+   Object.assign(plan.cap[i],{first:DATA.cap[i].origin+age,years})
+  }
+ }
+ if(slow){
+  // Back out the base for a $400 first bill. Find the smallest initial
+  // rate (in basis points) that funds July 2040 at those project dates.
+  const first=cents(400*MONTHS-approved.o);
+  let low=0,high=10000;
+  const setRate=bp=>{
+   plan.early=bp/100;
+   plan.base=cents(first/(1+bp/10000))
+  };
+  while(low<high){
+   const mid=Math.floor((low+high)/2);
+   setRate(mid);
+   if(compute(plan)[goalYear-START].pct>=70)high=mid;
+   else low=mid+1
+  }
+  setRate(low)
+ }
+ return plan
+}
+
+// The point for July Y includes the previous fiscal year's contributions
+// and surplus transfer. It cannot use dues that start in July Y.
+function project(plan,keepReference=true){
+ const run=early=>compute({...plan,early});
+ if(!plan.pinned)return {rows:run(plan.early),early:plan.early,mode:'manual'};
+ const i=plan.goalYear-START;
+ // Retain the analyst's actual rate when the funding inputs through the
+ // deadline are unchanged. In particular, later work may have no effect.
+ if(keepReference&&plan.goalYear===analystYear){
+  const rows=run(DATA.defaults.early);
+  if(rows.slice(0,i+1).every((t,j)=>t.b===analyst[j].b&&t.f===analyst[j].f&&t.c===analyst[j].c&&t.o===analyst[j].o))
+   return {rows,early:DATA.defaults.early,mode:'reference'}
+ }
+ // With the base and later rate held fixed, more initial growth never
+ // reduces reserve cash. Search in the same 0.01% increments the UI shows.
+ const meets=rows=>Number.isFinite(rows[i]?.pct)&&rows[i].pct>=70&&
+  rows.slice(1,i+1).every(t=>t.b>=0);
+ let low=-10000,high=10000;
+ const maxRate=plan.base===0?0:high/100;
+ let rows=run(maxRate);
+ if(!meets(rows))return {rows,early:maxRate,mode:'unreachable'};
+ if(plan.base===0)return {rows,early:0,mode:'solved'};
+ while(low<high){
+  const mid=Math.floor((low+high)/2),candidate=run(mid/100);
+  if(meets(candidate)){high=mid;rows=candidate}
+  else low=mid+1
+ }
+ return {rows,early:high/100,mode:'solved'}
+}
+
+// Compare edits against the same deadline and threshold. The unedited
+// analyst path is slightly above 70%, so solving alone also changes dues.
+const goalReferences=new Map();
+function atSameGoal(goalYear){
+ if(!goalReferences.has(goalYear)){
+  const ref=project({...inputDefaults,goalYear},false);
+  goalReferences.set(goalYear,ref.mode==='solved'?ref.rows:null)
+ }
+ return goalReferences.get(goalYear)
+}
+function billChange(row,matched){
+ const i=row.y-START;
+ const target=cents(cents(matched[i].fee)-cents(analyst[i].fee));
+ const edits=cents(cents(row.fee)-cents(matched[i].fee));
+ return {target,edits}
+}
+
+const $=id=>document.getElementById(id),put=(id,html)=>$(id).innerHTML=html;
+const clean=document.documentElement.cloneNode(true);
+// The model continues recurring projects past the published study window.
+const CHART_END=END;
+const chartYears=rows=>rows.slice(0,CHART_END-START+1);
+const baseline=chartYears(analyst);
+const num=(v,d=2)=>Number(v.toFixed(d));
+const money=(v,d=0)=>(v<-.0001?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const referenceNote=`The 2025 study (#44688-2, p. 25) modeled four annual increases of ${DATA.defaults.early}%. We estimate the same pattern starting from the approved ${START} contribution of ${money(approved.c)}. The model applies ${DATA.defaults.early}% in ${FIRST}–${DATA.defaults.through} and ${DATA.defaults.late}% from ${DATA.defaults.through+1}, with flat costs, 0% interest and estimated surplus transfers.`;
+$('ref').title=referenceNote+' After '+DATA.studyEnd+' the model continues the same contribution growth and project cycles through '+END+'.';
+const pct=n=>!Number.isFinite(n)?'—':n<70&&n>=69.95?(n>=69.995?'<70%':n.toFixed(2)+'%'):n.toFixed(1)+'%';
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const undo=[],fields=new Map();
+const savedInputs=JSON.parse($('saved').textContent);
+let p=savedInputs?{...clone(inputDefaults),pinned:false,...savedInputs}:clone(inputDefaults);
+Object.assign(p.cap[inspectionIndex],inspectionTiming);
+const inspectionHint='CA Civil Code § 5551 requires inspections at least every nine years for covered elements. After the May 2025 inspection, the study budgets the next one for FY 2033 (July 2033 to June 2034). Safety findings may require earlier work.';
+const lockedTiming=id=>{
+ const [group,index,key]=id.split('-');
+ return group==='cap'&&isInspection(index)&&(key==='first'||key==='years')
+};
+let active=[],matched=null,editing=null,inspectYear=FIRST,timer;
+function notice(message){
+ clearTimeout(timer);$('notice').hidden=false;$('notice').textContent=message;
+ timer=setTimeout(()=>$('notice').hidden=true,3000)
+}
+function remember(q){undo.push(clone(q));if(undo.length>100)undo.shift()}
+function undoState(){
+ $('undo').disabled=undo.length===0&&(!editing||same(editing.before,p))
+}
+function box(id,label,min,max,digits=2,ph='',hint=''){
+ fields.set(id,{label,min,max,digits,ph,hint});
+ return `<input type="text" id="n-${id}" data-key="${id}" autocomplete="off" spellcheck="false" aria-label="${label}" inputmode="${min<0?'text':digits?'decimal':'numeric'}" placeholder="${ph}">`
+}
+function entry(id,label,min,max,digits,ph,hint){
+ return `<tr><th scope="row"><label for="n-${id}">${label}</label></th><td>${box(id,label,min,max,digits,ph,hint)}</td></tr>`
+}
+const thead=labels=>'<thead><tr>'+labels.map(label=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead>';
+function buildSheet(){
+ const inputs=`<table class="base">
+ <caption>Reserve contributions<span id="next-total" title="The first increase applies to the base contribution in ${FIRST}."></span></caption>
+ <colgroup><col><col class="base-value"></colgroup>
+ <tbody>
+ <tr><td colspan="2" class="goal">
+  <div class="deadline">
+   <label for="pin"><input id="pin" type="checkbox" aria-describedby="goal-hint">Reach 70% by July</label>
+   ${box('goalYear','Reach 70% by July of',FIRST+1,CHART_END,0,'','Enter a year to pin it, or use ↑ and ↓. July balances include contributions through the prior fiscal year. The modeled analyst plan first reaches 70% in '+analystYear+'.')}
+   <span id="goal-result"></span>
+  </div>
+  <small id="goal-hint" role="status"></small>
+ </td></tr>
+ <tr><th scope="row"><label for="n-base">Base contribution ($) <span id="base-year">${START} · all 10 homes</span></label></th>
+ <td>${box('base',START+' base contribution ($ per year for all homes)',0,5200000,2,'','The approved '+START+' contribution was '+money(approved.c)+' for all 10 homes. Edits affect Your inputs from '+FIRST+' onward.')}</td></tr>
+ <tr><td colspan="2" class="increases"><div>
+  <label for="n-through">Annual increase through</label>
+  ${box('through','Final year of the first annual increase',FIRST,END,0,'','The first rate includes this year. The second starts the following year. '+referenceNote)}
+  <span>:</span>
+  ${box('early','Initial annual increase (%)',-100,100,2,'','Annual change in the reserve contribution starting in '+FIRST+'. Editing this rate unpins the target year.')}
+  <span>%,</span> <label for="n-late">afterwards</label>
+  ${box('late','Subsequent annual increase (%)',-100,100,2,'','Applies to the preceding year’s contribution from dues. Extra transfers do not compound.')}
+  <span>%</span>
+ </div></td></tr>
+ ${entry('rate','Annual interest (%)',0,20,2,'','Interest earned on reserves can reduce the required contribution when the year is pinned.')}
+ </tbody></table>`;
+ const operations=`<table class="base operations">
+ <caption>Operating budget<span id="op-total" title="The line items below set the budget collected in dues. Point to a year on either chart to see that year’s estimates."></span></caption>
+ <colgroup><col><col class="base-value"></colgroup>
+ <tbody>
+ <tr><th scope="row"><label for="n-unspent">Budget left unspent (%)<small id="spend-hint"></small></label></th>
+ <td>${box('unspent','Operating budget left unspent (%)',-100,100,2,'','FY 2022/23–2025/26 budgets totaled $122,769.61. Costs were $113,544.36, leaving 7.51% unspent. Enter a negative rate for an overrun. Only the share transferred to reserves helps meet the target.')}</td></tr>
+ <tr><th scope="row"><label for="n-share">Surplus to reserves (%)<small id="split-hint"></small></label></th>
+ <td>${box('share','Share of annual operating surplus transferred to reserves (%)',0,100,2,'','50% is an estimate. One $5,000 transfer was recorded in September 2026, versus $9,225.25 of underspending over four prior fiscal years. Only new surplus is split. The rest stays in operations.')}</td></tr>
+ </tbody></table>`;
+ const opHead=['Budget item','Annual total $','+%/yr'];
+ const op=`<table class="ops"><colgroup><col><col class="annual"><col class="growth"></colgroup>${thead(opHead)}<tbody>`+
+ DATA.op.map(({name},i)=>`<tr><th scope="row"><label for="n-op-${i}-amount">${name}</label></th><td>${box('op-'+i+'-amount',name+' · annual total $',0,5200000)}</td><td>${box('op-'+i+'-rate',name+' · annual change %',-5,20)}</td></tr>`).join('')+'</tbody></table>';
+ const labels=['Project','First FY','Every (yr)','Total $','+%/yr'];
+ const cap=`<table class="jobs"><colgroup><col><col class="first"><col class="years"><col class="price"><col class="growth"></colgroup>${thead(labels)}<tbody>`+
+ DATA.cap.map(({id,name,group},i)=>{
+  const insp=isInspection(i);
+  const cell=(k,j,min,max,d,tip='')=>'<td>'+box('cap-'+i+'-'+k,name+' · '+labels[j],min,max,d,'',tip)+'</td>';
+  const tip=insp?'Inspection cost estimate for all homes. The inspection stays in the plan.':'One full job in 2027 dollars. Enter 0 to remove this expense and its estimated wear.';
+  const cycle={
+   '104':'The May 2025 inspection report recommends recoating at least every five years. This maintenance interval is editable.',
+   '1001':'Unit replacement only. Routine backflow testing is separate.',
+   '213':'Major repairs only. Keep routine stormwater inspections and cleaning in the operating budget.',
+   '1335':'Major work only. This interval does not replace routine roof checks.'
+  }[id]||'Repeat interval after the first job';
+  const note=insp?`<a class="rule-note" href="https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&amp;sectionNum=5551." target="_blank" rel="noopener noreferrer" title="${inspectionHint}">CA § 5551 · 9 yr max</a>`:'';
+  const sep=i&&DATA.cap[i-1].group!==group?' class="break"':'';
+  return `<tr${sep}><th scope="row"><label for="n-cap-${i}-amount">${name}</label>${note}</th>${cell('first',1,FIRST,2110,0,insp?inspectionHint:'')+cell('years',2,1,90,0,insp?inspectionHint:cycle)+cell('amount',3,insp?1:0,3000000,2,tip)+cell('rate',4,-5,20,2)}</tr>`
+ }).join('')+'</tbody></table>';
+ const choices=`<section class="choices" aria-label="Clubhouse and monthly bill presets">
+  <label class="global"><input type="checkbox" id="noClubhouse" aria-describedby="club-info">No clubhouse improvements</label>
+  <p id="club-info">Exclude all eight clubhouse projects, including the water heater, from spending and reserve needs.</p>
+  <table class="presets">
+   <caption>Monthly bill presets<span>70% by July ${DATA.deadline}</span></caption>
+   <colgroup><col><col class="amount"><col class="amount"></colgroup>
+   ${thead(['Per home','Repaint FY','Projects through June '+DATA.deadline])}
+   <tbody>
+    <tr><th scope="row"><button type="button" id="preset-freeze" data-preset="freeze">Freeze budget</button><small>${money(approved.fee,2)} a month</small></th>
+     <td id="freeze-paint"></td><td id="freeze-jobs"></td></tr>
+    <tr><th scope="row"><button type="button" id="preset-slow" data-preset="slow">Slow increase</button><small id="slow-description"></small></th>
+     <td id="slow-paint"></td><td id="slow-jobs"></td></tr>
+   </tbody>
+  </table>
+  <p id="choice-help"></p>
+  <p id="preset-info" role="status"></p>
+  <p id="basis-info"></p>
+ </section>`;
+ put('sheet',inputs+operations+op+cap+choices)
+}
+// Compute previews from the same schedule used by the charts, including
+// prior fiscal years only for the July deadline. No mode is saved or locked.
+let previewClubhouse=null,previews;
+const firstWork=(plan,code)=>plan.cap[DATA.cap.findIndex(item=>item.id===code)].first;
+function showChoices(){
+ $('noClubhouse').checked=p.noClubhouse;
+ if(previewClubhouse!==p.noClubhouse){
+  previewClubhouse=p.noClubhouse;
+  $('choice-help').textContent='Both presets use the original '+money(approved.o,2)+' annual operating budget and project prices. They change timing and contributions and '+(p.noClubhouse?'exclude':'include')+' clubhouse work. Safety findings may require earlier repairs.';
+  previews={};
+  for(const name of ['freeze','slow']){
+   const plan=billPreset(name,p.noClubhouse),rows=project(plan).rows;
+   previews[name]=plan;
+   const jobs=rows.slice(1,plan.goalYear-START).reduce((sum,t)=>sum+t.d,0);
+   $(name+'-paint').textContent=firstWork(plan,'1135');
+   if(name==='slow')$('slow-description').textContent=money(rows[1].fee)+' in '+FIRST+', '+money(rows[plan.goalYear-START].fee,2)+' in '+plan.goalYear;
+   $(name+'-jobs').textContent=money(jobs)
+  }
+ }
+ const year=p.pinned?p.goalYear:DATA.deadline,goal=active[year-START],original=analyst[year-START];
+ $('basis-info').textContent=Math.abs(goal.f-original.f)<.01?'':
+  'July '+year+' · With '+money(goal.b)+' in reserves, the HOA is '+pct(goal.pct)+' funded on the revised schedule ('+money(goal.f)+' for full funding) and '+pct(100*goal.b/original.f)+' on the original schedule ('+money(original.f)+').';
+ const name=Object.keys(previews).find(key=>same(p,previews[key]));
+ const info=$('preset-info');
+ if(!name){info.textContent='';return}
+ info.textContent='This assumes repainting in FY '+firstWork(p,'1135')+', roof replacement in FY '+firstWork(p,'1303')+' and siding replacement in FY '+firstWork(p,'1119')+'. By '+CHART_END+', the monthly bill is '+money(active.at(-1).fee,2)+' and reserves are '+pct(active.at(-1).pct)+' funded.'
+}
+function value(id,q){
+ const [g,i,key]=id.split('-');
+ if(key)return q[g][i][key];
+ return q[id]
+}
+function display(id,q=p){
+ const v=value(id,q);
+ return v===null?'':String(num(v,fields.get(id).digits))
+}
+function sync(mode){
+ showChoices();
+ $('pin').checked=p.pinned;
+ $('n-goalYear').setAttribute('aria-describedby','goal-hint');
+ const hint=$('goal-hint'),goal=active[p.goalYear-START];
+ hint.classList.toggle('warning',mode==='unreachable');
+ const level=goal.pct<70?pct(goal.pct):goal.pct.toFixed(2)+'%';
+ $('goal-result').textContent=p.pinned?level+' funded':'';
+ matched=mode==='solved'?atSameGoal(goal.y):null;
+ hint.title=matched?'The target effect uses the original budget and project schedule with a 70% goal in July '+goal.y+'. The remaining difference comes from your edits at the same goal. Point to either chart to compare years.':'';
+ hint.textContent=mode==='manual'?'Manual rates. Check the box or edit the year to pin.':
+  mode==='unreachable'?(p.base===0?'Zero base. ':'At the 100% rate limit. ')+
+   (goal.pct>=70?'Earlier reserve shortfall.':'Target missed.'):
+  mode==='reference'?'The first rate adjusts to target 70%. You set the later rate.':
+  'First rate set automatically.';
+ $('n-early').setAttribute('aria-describedby','goal-hint');
+ for(const id of ['early','late']){
+  const text='Annual increase '+(id==='early'?'through '+p.through:'from '+(p.through+1))+' (%)';
+  const el=$('n-'+id);
+  el.setAttribute('aria-label',text);
+  fields.get(id).label=text
+ }
+ for(const [id,f]of fields){
+  const el=$('n-'+id),v=display(id),original=display(id,inputDefaults);
+  const excluded=p.noClubhouse&&id.startsWith('cap-')&&isClubhouse(Number(id.split('-')[1]));
+  el.disabled=excluded||lockedTiming(id);
+  if(excluded){
+   el.value=id.endsWith('-amount')?'0':'';
+   el.title='Excluded by No clubhouse improvements. Uncheck to restore this project.';
+   el.classList.remove('changed');continue
+  }
+  if(el!==document.activeElement&&el.value!==v)el.value=v;
+  el.classList.toggle('changed',v!==original);
+  el.title=(v===original?'':'Reset value '+(original||f.ph)+' · ')+(f.hint||f.label)
+ }
+ $('next-total').textContent=FIRST+' · '+money(active[1].target,2);
+ showOperations(active[1])
+}
+function showOperations(t){
+ if(matched){
+  const {target,edits}=billChange(t,matched);
+  const delta=n=>(n>0?'+':'')+money(n,2);
+  $('goal-hint').textContent=t.y+' vs. analyst · '+delta(target)+' from the target · '+delta(edits)+' from edits'
+ }
+ $('op-total').textContent=t.y+' · '+money(t.o,2);
+ const parts=(id,left,right)=>put(id,'<span>'+left+'</span> <span>· '+right+'</span>');
+ parts('spend-hint','Est. costs '+money(t.spent,2),(t.surplus<0?'Deficit ':'Surplus ')+money(Math.abs(t.surplus),2));
+ if(t.surplus<0)parts('split-hint','No transfer','Cash drawn down by '+money(-t.surplus,2));
+ else parts('split-hint','July '+(t.y+1)+' transfer '+money(t.transfer,2),'Kept '+money(t.kept,2))
+}
+function apply(q,id,v){
+ const [g,i,k]=id.split('-');
+ if(k)q[g][i][k]=v;
+ else q[id]=v;
+ if(id==='early')q.pinned=false;
+ if(id==='goalYear')q.pinned=true
+}
+function parse(id,text){
+ const f=fields.get(id);
+ if(text.trim()===''&&f.ph)return null;
+ const s=text.trim().replace(/−/g,'-').replace(/^\$\s*/,'').replace(/\s*%$/,'');
+ if(!/^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)$/.test(s))return undefined;
+ const v=Number(s.replaceAll(',',''));
+ if(v<f.min||v>f.max||(!f.digits&&!Number.isInteger(v)))return undefined;
+ return num(v,f.digits)
+}
+function invalid(id){
+ const f=fields.get(id),min=f.min;
+ return f.label+' · '+(f.digits?'Enter ':'Enter a whole number ')+min+' to '+f.max
+}
+function edit(el){
+ if(el.disabled||el!==editing?.el)return;
+ const id=el.dataset.key,prior=editing.before,v=parse(id,el.value);
+ if(v===undefined){
+  el.setAttribute('aria-invalid','true');
+  el.classList.toggle('partial',/^([+-]?|[12]\d{0,2})$/.test(el.value));return
+ }
+ el.removeAttribute('aria-invalid');
+ p=clone(prior);
+ apply(p,id,v);
+ refresh()
+}
+function finish(el){
+ if(!editing||el!==editing.el)return;
+ const id=el.dataset.key;
+ if(el.hasAttribute('aria-invalid')){
+  p=editing.before;el.removeAttribute('aria-invalid');refresh();
+  if(el.value.trim())notice(invalid(id))
+ }else if(!same(p,editing.before))remember(editing.before);
+ el.value=display(id);editing=null;undoState()
+}
+$('sheet').addEventListener('focusin',e=>{
+ const el=e.target;if(!el.dataset.key)return;
+ editing={el,before:clone(p)};el.select()
+});
+$('sheet').addEventListener('input',e=>{if(!e.isComposing)edit(e.target)});
+$('sheet').addEventListener('focusout',e=>finish(e.target));
+$('sheet').addEventListener('change',e=>{
+ const key={pin:'pinned',noClubhouse:'noClubhouse'}[e.target.id];
+ if(!key)return;
+ settle();remember(p);p[key]=e.target.checked;
+ refresh()
+});
+$('sheet').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-preset]');
+ if(!button)return;
+ settle();
+ const next=billPreset(button.dataset.preset,p.noClubhouse);
+ if(same(next,p))return;
+ remember(p);p=next;refresh()
+});
+document.addEventListener('keydown',e=>{
+ const el=e.target,cmd=e.ctrlKey||e.metaKey;
+ if(cmd&&e.key.toLowerCase()==='s'){e.preventDefault();save();return}
+ if(cmd&&e.key.toLowerCase()==='z'){
+  e.preventDefault();
+  if(editing&&(!same(p,editing.before)||el.hasAttribute('aria-invalid'))){cancelEdit();return}
+  restore();return
+ }
+ if(!el.dataset?.key||e.isComposing)return;
+ if(e.key==='Escape'){e.preventDefault();cancelEdit();return}
+ if(!['Enter','ArrowDown','ArrowUp'].includes(e.key))return;
+ e.preventDefault();
+ if(el.dataset.key==='goalYear'&&e.key!=='Enter'){
+  el.value=bound(p.goalYear+(e.key==='ArrowUp'?1:-1),FIRST+1,CHART_END);
+  edit(el);el.select();return
+ }
+ if(el.hasAttribute('aria-invalid')&&el.value.trim()){notice(invalid(el.dataset.key));el.select();return}
+ const col=el.closest('td').cellIndex,table=el.closest('table');
+ const cells=table.matches('.base')?[...table.querySelectorAll('input[data-key]')]:[...table.rows].map(r=>r.cells[col]?.querySelector('input:enabled')).filter(Boolean);
+ const dest=cells[cells.indexOf(el)+(e.key==='ArrowUp'||e.shiftKey?-1:1)];
+ if(!dest){el.blur();return}
+ dest.focus();
+ const rect=dest.getBoundingClientRect(),top=matchMedia('(max-width:860px)').matches?document.querySelector('figure').offsetHeight:0;
+ if(rect.top<top+40||rect.bottom>innerHeight-12)dest.scrollIntoView({block:'center'})
+});
+function cancelEdit(){
+ const el=editing.el;p=editing.before;editing=null;el.removeAttribute('aria-invalid');el.blur();refresh()
+}
+$('sheet').addEventListener('paste',e=>{
+ const el=e.target;if(!el.dataset.key)return;
+ const txt=e.clipboardData.getData('text/plain').replace(/\r/g,'').replace(/\n+$/,'');
+ if(!/[\t\n]/.test(txt))return;
+ e.preventDefault();
+ const table=el.closest('table');
+ const rows=table.matches('.base')&&!txt.includes('\t')
+  ?[...table.querySelectorAll('input[data-key]')].map(input=>[input])
+  :[...table.rows].map(r=>[...r.querySelectorAll('input[data-key]')]).filter(row=>row.length);
+ const a=rows.findIndex(row=>row.includes(el)),b=rows[a].indexOf(el),next=clone(p);
+ for(const [i,line]of txt.split('\n').entries())for(const [j,s]of line.split('\t').entries()){
+  if(!s.trim())continue;
+  const id=rows[a+i]?.[b+j]?.dataset.key;
+  if(!id)return notice('Paste within one table.');
+  if(lockedTiming(id))return notice('Balcony inspection dates are locked. Paste other fields separately.');
+  if($('n-'+id).disabled)return notice('Uncheck No clubhouse improvements before pasting into those rows.');
+  const v=parse(id,s);if(v===undefined)return notice(invalid(id));
+  apply(next,id,v)
+ }
+ el.blur();
+ if(!same(next,p)){remember(p);p=next;refresh()}
+});
+function settle(){if(editing)editing.el.blur()}
+function restore(){
+ settle();if(!undo.length)return;p=undo.pop();refresh()
+}
+function reset(){
+ settle();if(!same(p,inputDefaults))remember(p);p=clone(inputDefaults);refresh()
+}
+function save(){
+ settle();
+ // The saved copy contains only the inputs and checkbox states.
+ const doc=clean.cloneNode(true);
+ doc.querySelector('#saved').textContent=JSON.stringify(p);
+ const content='<!doctype html>\n'+doc.outerHTML;
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:'text/html;charset=utf-8'}));
+ a.download='HTS-'+FIRST+'-'+num(cents(active[1].fee)).toFixed(2)+'-to-'+CHART_END+'.html';a.href=url;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500)
+}
+$('undo').onclick=restore;
+$('reset').onclick=reset;
+$('save').onclick=save;
+
+const ink='#225ea0',grey='#697481';
+const series=[{prefix:'',key:'pct'},{prefix:'bill-',key:'fee'}];
+const shortNumber=n=>{
+ for(const [factor,suffix] of [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'k']]){
+  if(Math.abs(n)>=factor)return num(n/factor,2)+suffix
+ }
+ return num(n,2)
+};
+const billNumber=(v,d=2)=>Math.abs(v)>=1e6?'$'+shortNumber(v):money(v,d);
+const fundingNumber=v=>Math.abs(v)>=1000?shortNumber(v)+'%':pct(v);
+function scale(key,mini){
+ const funded=key==='pct';
+ const vals=[...active,...baseline].map(t=>t[key]).filter(Number.isFinite);
+ const low=funded?Math.min(...vals,0):Math.min(...vals);
+ const high=funded?Math.max(...vals,100):Math.max(...vals);
+ const ideal=(high-low)/(mini?3:5);
+ const base=10**Math.floor(Math.log10(ideal));
+ const step=[1,1.5,2,2.5,3,4,5,6,8,10].map(k=>base*k).find(k=>k>=ideal)||10*base;
+ const bottom=Math.floor(low/step)*step,top=Math.ceil(high/step)*step;
+ const tick=n=>funded?(shortNumber(n)+'%'):(Math.abs(n)>=1e4?'$'+shortNumber(n):money(n));
+ return {bottom,top,step,tick}
+}
+function chart(){
+ const w=$('plot').clientWidth,h=$('plot').clientHeight;if(!w||!h)return;
+ const small=w<465,mini=h<200,stop=CHART_END-START;
+ const axes=series.map(({key})=>scale(key,mini));
+ const len=Math.max(...axes.flatMap(s=>[s.tick(s.top).length,s.tick(s.bottom).length]));
+ const left=Math.max(small?38:47,len*(small?6:7)+9),right=w-(small?53:76);
+ const pad=mini?9:15,bot=h-(mini?21:28),xx=i=>left+(right-left)*i/stop;
+ const path=(d,c,width=1,dash='',id='')=>`<path ${id?'id="'+id+'"':''} d="${d}" fill="none" stroke="${c}" stroke-width="${width}" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
+ const label=(x,y,s,align='end',c='#69707b',weight=430,size=small?10.5:12)=>`<text x="${x}" y="${y}" text-anchor="${align}" fill="${c}" font-size="${size}" font-weight="${weight}">${s}</text>`;
+ // Always label the start, shared preset deadline and end, even on phones.
+ const ticks=[0,DATA.deadline-START,stop];
+ for(const year of [2050,2030,2035,2045,2055]){
+  const pos=year-START;
+  if(ticks.every(i=>Math.abs(xx(pos)-xx(i))>=(small?35:42)))ticks.push(pos)
+ }
+ ticks.sort((a,b)=>a-b);
+ const first=crossing(active);
+ $('readout').textContent=first?'First reaches 70% in '+first:'Below 70% through '+CHART_END;
+ $('avg').innerHTML=`<span>${START} · ${money(approved.fee,2)} &nbsp;→&nbsp; </span>${FIRST} · ${billNumber(active[1].fee)}`;
+ for(const [j,s] of series.entries()){
+  const {key,prefix}=s,funded=key==='pct',format=funded?fundingNumber:v=>billNumber(v,small?0:2);
+  const {bottom,top,step,tick}=axes[j];
+  const yy=v=>bot-(bot-pad)*(v-bottom)/(top-bottom);
+  s.coords={w,h,left,right,bot,xx,yy,stop,pad};
+  let html='';
+  for(let v=bottom;v<top+step*.1;v+=step){
+   if(funded&&Math.abs(yy(v)-yy(70))<(mini?13:17))continue;
+   html+=path('M'+left+' '+yy(v)+'H'+right,v===0?'#ccd2d8':'#e6e9ed')+label(left-7,yy(v)+4,tick(v))
+  }
+  if(funded)html+=path('M'+left+' '+yy(70)+'H'+right,'#838c98',1,'2 4')+label(left-7,yy(70)+4,'70%','end','#333d48',640);
+  for(const i of ticks)html+=label(xx(i),h-4,START+i,'middle');
+  const curve=list=>list.map((t,i)=>Number.isFinite(t[key])?((i?'L':'M')+num(xx(i))+' '+num(yy(t[key]))):'').join('');
+  const solid=curve(active),dashed=curve(baseline);
+  if(solid)html+=path(solid,ink,small?2:2.6,'',prefix+'user-path');
+  if(solid!==dashed)html+=path(dashed,'white',small?3:3.7,'6 4');
+  html+=path(dashed,grey,small?1.6:1.85,'6 4',prefix+'analyst-path');
+  let endpoints=[[active.at(-1)[key],ink],[baseline.at(-1)[key],grey]].filter(([v])=>Number.isFinite(v)).map(([v,c])=>({v,c,y:yy(v),at:yy(v)})).sort((a,b)=>a.y-b.y);
+  if(endpoints.length===2&&format(endpoints[0].v)===format(endpoints[1].v))endpoints=[endpoints.find(e=>e.c===ink)];
+  const gap=small?15:19;
+  if(endpoints.length===2&&endpoints[1].y-endpoints[0].y<gap){
+   const center=bound((endpoints[0].y+endpoints[1].y)/2,pad+gap/2,bot-gap/2);
+   endpoints[0].y=center-gap/2;endpoints[1].y=center+gap/2
+  }
+  for(const {v,c,y,at}of endpoints){
+   const val=format(v);
+   html+=path('M'+right+' '+at+'L'+(right+7)+' '+y,c,1.2)+label(w-1,y+4,val,'end',c,610,Math.min(small?11:13,(w-right-9)*1.68/val.length));
+   html+=`<circle cx="${right}" cy="${at}" r="${small?2.7:3.3}" fill="${c}"/>`
+  }
+  if(funded&&(p.pinned||first)){
+   const i=(p.pinned?p.goalYear:first)-START,x=xx(i),y=yy(active[i].pct);
+   html+=`<circle cx="${x}" cy="${y}" r="${small?3.1:4.1}" fill="${ink}" stroke="white" stroke-width="1.3"/>`
+  }
+  put(prefix+'lines',`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${html}</svg>`);
+  const name=funded?'Reserve funding in July':'Average monthly HOA bill per home for the fiscal year beginning in July';
+  $(prefix+'plot').setAttribute('aria-label',name+' '+START+' to '+CHART_END+'. Your inputs '+format(active.at(-1)[key])+'. Modeled analyst scenario '+format(baseline.at(-1)[key])+'. '+(funded?$('readout').textContent+'. ':'')+'Use left and right arrow keys to inspect years.')
+ }
+ clearPoint()
+}
+function clearPoint(){
+ showOperations(active[1]);
+ for(const {prefix}of series){put(prefix+'point','');$(prefix+'tip').hidden=true}
+}
+function inspect(s,i){
+ if(!s.coords)return;
+ const {w,h,xx,stop}=s.coords;
+ i=bound(i,0,stop);inspectYear=START+i;
+ const x=xx(i),a=active[i],b=baseline[i];
+ showOperations(active[i||1]);
+ for(const {prefix,key,coords:{yy,pad,bot}}of series){
+  const dot=(t,c)=>!Number.isFinite(t[key])?'':`<circle cx="${x}" cy="${yy(t[key])}" r="3.8" fill="${c}" stroke="white" stroke-width="1.3"/>`;
+  put(prefix+'point',`<svg viewBox="0 0 ${w} ${h}"><path d="M${x} ${pad}V${bot}" stroke="#9ba5b3" stroke-dasharray="3 4"/>${dot(b,grey)+dot(a,ink)}</svg>`);
+  $(prefix+'tip').hidden=true
+ }
+ const id=s.prefix+'tip',tip=$(id),funded=s.key==='pct';
+ const rise=t=>t.growth===null?'—':(t.growth>0?'+':'')+t.growth.toFixed(2)+'%';
+ const pair=(label,method)=>'<span>'+label+'</span><b>'+method(a)+'</b><b>'+method(b)+'</b>';
+ if(!i){
+  put(id,`<strong>July ${START} · approved budget</strong>
+  <span>Monthly bill</span><b>${money(a.fee,2)}</b>
+  <span>Operating / home</span><b>${money(a.o/MONTHS,2)}</b>
+  <span>Reserve / home</span><b>${money(a.c/MONTHS,2)}</b>
+  <span>Reserves</span><b>${money(a.b,2)}</b>
+  <span>Funded</span><b>${pct(a.pct)}</b>`)
+ }else{
+  const details=funded?
+    pair('July reserves',t=>billNumber(t.b,0))+
+    pair('Fully funded',t=>billNumber(t.f,0))+
+    pair('Funded',t=>fundingNumber(t.pct))+
+    pair('From dues',t=>billNumber(t.c))+
+    pair('Prior FY transfer',t=>billNumber(t.sweep))+
+    pair('Total deposits',t=>billNumber(t.c+t.sweep))+
+    pair('Projects',t=>billNumber(t.d,0)):
+    pair('Monthly bill',t=>billNumber(t.fee))+
+    pair('Operating budget',t=>billNumber(t.o/MONTHS))+
+    pair('Reserve target',t=>billNumber(t.target/MONTHS))+
+    pair('Annual change',rise);
+  put(id,`<strong>July ${inspectYear}${inspectYear>DATA.studyEnd?' · est.':''}</strong><b>Inputs</b><b>Analyst</b>${details}`)
+ }
+ tip.classList.toggle('pair',!!i);
+ tip.hidden=false;tip.style.left=bound(x+(x>w*.5?-tip.offsetWidth-11:11),0,w-tip.offsetWidth)+'px';
+ tip.style.top=Math.min(Math.max(0,(h-tip.offsetHeight)*.38),h-tip.offsetHeight)+'px'
+}
+for(const s of series){
+ const el=$(s.prefix+'plot');
+ function hover(e){
+  if(!s.coords)return;
+  const {left,right,stop}=s.coords;
+  inspect(s,Math.round((e.clientX-el.getBoundingClientRect().left-left)/(right-left)*stop))
+ }
+ el.onpointermove=e=>{if(e.pointerType!=='touch')hover(e)};
+ el.onpointerleave=clearPoint;el.onclick=hover;el.onblur=clearPoint;
+ el.onkeydown=e=>{
+  if(e.key==='Escape')clearPoint();
+  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+   e.preventDefault();inspect(s,({ArrowLeft:inspectYear-1,ArrowRight:inspectYear+1,Home:START,End:CHART_END})[e.key]-START)
+  }
+ }
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.plot'))clearPoint()});
+function refresh(){
+ const projection=project(p);
+ p.early=projection.early;
+ active=chartYears(projection.rows);sync(projection.mode);undoState();chart();
+ const gap=active.find(t=>t.b<-.005||t.cash<-.005);
+ const duplicate=p.cap[0].amount===84000&&p.cap[1].amount>0;
+ $('notice').hidden=true;clearTimeout(timer);
+ if(gap||duplicate){
+  $('notice').textContent=!gap?'The $84,000 repaint already includes doors and seals.':
+   gap.b<-.005?'Reserve shortfall in July '+gap.y+'.':'Estimated operating cash runs out by June '+(gap.y+1)+'.';
+  $('notice').hidden=false
+ }
+}
+buildSheet();refresh();
+new ResizeObserver(chart).observe($('plot'));
+
+</script>
+</body>
+</html>
