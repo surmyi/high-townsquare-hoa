@@ -91,7 +91,6 @@ a.rule-note:hover,a.rule-note:focus-visible{color:var(--ink)}
 .presets button{padding:7px 12px;max-width:100%;font-size:14px;font-weight:550;text-align:left}
 .presets button:hover,.presets button:focus-visible{border-color:var(--ink);color:var(--ink);background:#f7faff}
 .presets small{display:block;margin-top:4px}
-#preset-info:not(:empty){border-left:2px solid var(--ink);padding-left:10px;margin-top:12px;color:#324256;font-size:13px}
 #basis-info:not(:empty){color:#324256;font-size:13px;font-variant-numeric:tabular-nums}
 @media(max-width:565px){
  .presets button{font-size:13px;padding:6px 8px;height:auto}
@@ -523,24 +522,21 @@ function buildSheet(){
    </tbody>
   </table>
   <p id="choice-help"></p>
-  <p id="preset-info" role="status"></p>
   <p id="basis-info"></p>
  </section>`;
  put('sheet',inputs+operations+op+cap+choices)
 }
 // Compute previews from the same schedule used by the charts, including
 // prior fiscal years only for the July deadline. No mode is saved or locked.
-let previewClubhouse=null,previews;
+let previewClubhouse=null;
 const firstWork=(plan,code)=>plan.cap[DATA.cap.findIndex(item=>item.id===code)].first;
 function showChoices(){
  $('noClubhouse').checked=p.noClubhouse;
  if(previewClubhouse!==p.noClubhouse){
   previewClubhouse=p.noClubhouse;
   $('choice-help').textContent='Both presets keep the '+money(approved.o,2)+' operating budget and study prices. Clubhouse work is '+(p.noClubhouse?'excluded':'included')+'. Safety findings may require earlier repairs.';
-  previews={};
   for(const name of ['freeze','slow']){
    const plan=billPreset(name,p.noClubhouse),rows=project(plan).rows;
-   previews[name]=plan;
    const jobs=rows.slice(1,plan.goalYear-START).reduce((sum,t)=>sum+t.d,0);
    $(name+'-paint').textContent=firstWork(plan,'1135');
    if(name==='slow')$('slow-description').textContent=money(rows[1].fee)+' in '+FIRST+', '+money(rows[plan.goalYear-START].fee,2)+' in '+plan.goalYear;
@@ -550,17 +546,6 @@ function showChoices(){
  const year=p.pinned?p.goalYear:DATA.deadline,goal=active[year-START],original=analyst[year-START];
  $('basis-info').textContent=Math.abs(goal.f-original.f)<.01?'':
   'July '+year+' · '+money(goal.b)+' covers '+pct(goal.pct)+' of revised reserve needs ('+money(goal.f)+') or '+pct(100*goal.b/original.f)+' of the original estimate ('+money(original.f)+').';
- const name=Object.keys(previews).find(key=>same(p,previews[key]));
- const info=$('preset-info');
- if(!name){info.textContent='';return}
- let timing='';
- if(name==='slow'){
-  const index=DATA.cap.findIndex(item=>item.id==='104');
-  const coat=p.cap[index],advised=DATA.defaults.cap[index].years;
-  const savings=coat.amount*(1/advised-1/coat.years);
-  timing='The next coating is budgeted for '+coat.first+'. A '+coat.years+'-year cycle saves an average of '+money(savings)+'/year compared with the recommended '+advised+' years, funding more roof, trim and railing work. '
- }
- info.textContent=timing+'Assumes wall painting in '+firstWork(p,'1135')+', roof replacement in '+firstWork(p,'1303')+' and new siding in '+firstWork(p,'1119')+'. In '+CHART_END+', dues are '+money(active.at(-1).fee,2)+'/month and reserves are '+pct(active.at(-1).pct)+' funded.'
 }
 function value(id,q){
  const [g,i,key]=id.split('-');
